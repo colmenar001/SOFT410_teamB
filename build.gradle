@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'application'
+    id 'jacoco'
 }
 
 group = 'edu.gannon.soft410'
@@ -18,6 +19,8 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    finalizedBy tasks.named('jacocoTestReport')
+    systemProperty 'junit.jupiter.execution.timeout.default', '5 s'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -30,4 +33,18 @@ application {
 
 run {
     standardInput = System.in
+}
+
+// 0.8.13 supports JDK 21; retain all application classes in the reports.
+jacoco {
+    toolVersion = '0.8.13'
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    reports {
+        html.required = true
+        xml.required = true
+        csv.required = false
+    }
 }
