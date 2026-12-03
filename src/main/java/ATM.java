@@ -1,10 +1,12 @@
+import java.util.Scanner;
+
 /**
- * Declares ATM class that inherits from OptionMenu
+ * Entry point of the ATM program.
+ * Creates the Bank (facade) and one Scanner, and gives both to the menu.
  */
-public class ATM extends OptionMenu {
-    // Main method: entry point of the program
+public class ATM {
     public static void main(String[] args) {
-        OptionMenu options = new OptionMenu(); // Creates an object of OptionMenu class
-        options.getLogin(); // Calls the getLogin method to prompt user login
+        OptionMenu menu = new OptionMenu(new Bank(), new Scanner(System.in));
+        menu.start();
     }
 }

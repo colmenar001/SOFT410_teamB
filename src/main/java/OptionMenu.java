@@ -1,156 +1,139 @@
 import java.text.DecimalFormat; // Import for formatting balance outputs as currency
-import java.util.HashMap; // Import for storing customer number and PIN pairs
+import java.util.HashMap; // Import for the option-number -> MenuAction lookup
+import java.util.Map;
 import java.util.Scanner; // Import for capturing user input from the console
 
-public class OptionMenu extends Account {
+/**
+ * The ATM's console user interface: login, account type menu and account menu.
+ * All banking data and rules live behind the Bank facade.
+ */
+public class OptionMenu {
 
-    Scanner menuInput = new Scanner(System.in); // Scanner object for reading user input
-    DecimalFormat moneyFormat = new DecimalFormat("'$'###,##0.00"); // Currency formatter
+    // Move Field: shared text and formatting kept in one place (was repeated in several methods/classes)
+    private static final DecimalFormat MONEY = new DecimalFormat("'$'###,##0.00");
+    private static final String GOODBYE = "Thank you for using ATM, BYE\n";
+    private static final String INVALID_CHOICE = "\nInvalid Choice\n";
 
-    HashMap<Integer, Integer> data = new HashMap<>(); // Stores customer number as key, PIN as value
+    private final Bank bank;      // Facade: the menu has a Bank instead of being an Account
+    private final Scanner input;  // One injected Scanner, so tests can script the input
+    private Customer currentCustomer; // the customer who is logged in
 
-    // Composition: the menu holds one account object of each type
-    private final BankAccount checking = new CheckingAccount();
-    private final BankAccount saving = new SavingAccount();
+    public OptionMenu(Bank bank, Scanner input) {
+        this.bank = bank;
+        this.input = input;
+    }
 
-    // Handles login process
-    public void getLogin() {
-        int x = 1;
+    // Handles the login process (was getLogin)
+    public void start() {
+        boolean keepRunning = true; // was the hidden flag x = 1 / x = 2
         do {
+            int customerNumber = 0; // was cn
+            int pin = 0;            // was pn
             try {
-                // Predefined dummy accounts
-                data.put(952141, 191904);
-                data.put(989947, 717976);
-
                 System.out.println("Welcome to ATM");
                 System.out.println("Enter your Customer Number");
-                setCustomerNumber(menuInput.nextInt()); // Reads and sets customer number
+                customerNumber = input.nextInt();
 
                 System.out.println("Enter your PIN Number");
-                setPinNumber(menuInput.nextInt()); // Reads and sets PIN
+                pin = input.nextInt();
             }
-            catch(Exception e) {
+            catch (Exception e) {
                 // Handles non-numeric input
                 System.out.println("\nInvalid Characters Only Numbers Allowed\n" + e);
-                x = 2; // Prevents loop continuation on error
+                keepRunning = false; // Prevents loop continuation on error
             }
 
-            int cn = getCustomerNumber();
-            int pn = getPinNumber();
-
-            // Validates login credentials
-            if (data.containsKey(cn) && data.get(cn) == pn) {
-                getAccountType(); // Proceed to account menu
+            // The Bank facade checks the login and returns that customer
+            currentCustomer = bank.login(customerNumber, pin);
+            if (currentCustomer != null) {
+                System.out.println("Hello, " + currentCustomer.getName() + "!");
+                showAccountTypeMenu();
             }
             else {
                 System.out.println("\nWrong Customer Number or Wrong PIN Number\n\n");
             }
-        } while (x == 1); // Loop continues until valid login or exception
+        } while (keepRunning); // Loop continues until an input error
     }
 
-    // Displays account type options
-    public void getAccountType() {
-        System.out.println("Select Account Type you want to Access");
-        System.out.println("Type 1 - Checking Account");
-        System.out.println("Type 2 - Savings Account");
-        System.out.println("Type 3 - Exit");
+    // Account type menu (was getAccountType). Strategy: each option is a MenuAction
+    public void showAccountTypeMenu() {
+        Map<Integer, MenuAction> actions = new HashMap<>();
+        actions.put(1, () -> showAccountMenu(currentCustomer.getChecking()));
+        actions.put(2, () -> showAccountMenu(currentCustomer.getSavings()));
+        actions.put(3, () -> {
+            System.out.println(GOODBYE);
+            return false;
+        });
 
-        int selection = menuInput.nextInt();
+        boolean showAgain = true;
+        while (showAgain) {
+            System.out.println("Select Account Type you want to Access");
+            System.out.println("Type 1 - Checking Account");
+            System.out.println("Type 2 - Savings Account");
+            System.out.println("Type 3 - Exit");
 
-        // Handles user selection
-        switch (selection) {
-            case 1:
-                getChecking(); // Redirects to checking account menu
-                break;
-            case 2:
-                getSaving();   // Redirects to saving account menu
-                break;
-            case 3:
-                System.out.println("Thank you for using ATM, BYE\n"); // Exit message
-                break;
-            default:
-                System.out.println("\n Invalid Choice \n"); // Handles invalid input
-                break;
+            MenuAction action = actions.get(input.nextInt());
+            if (action == null) {
+                System.out.println(INVALID_CHOICE); // Invalid input: show this menu again
+            } else {
+                showAgain = action.run();
+            }
         }
     }
 
-    // Menu for checking account options
-    public void getChecking() {
-        System.out.println("Checking Account");
-        System.out.println("Type 1 - View Balance");
-        System.out.println("Type 2 - Withdraw Money");
-        System.out.println("Type 3 - Deposit Funds");
-        System.out.println("Type 4 - Exit");
+    /**
+     * One menu for any account type (replaced getChecking() and getSaving()).
+     *
+     * @return true to go back to the account type menu, false on Exit
+     */
+    public boolean showAccountMenu(BankAccount account) {
+        Map<Integer, MenuAction> actions = new HashMap<>();
+        actions.put(1, () -> {
+            showBalance(account);
+            return true;
+        });
+        actions.put(2, () -> {
+            promptWithdraw(account);
+            return true;
+        });
+        actions.put(3, () -> {
+            promptDeposit(account);
+            return true;
+        });
+        actions.put(4, () -> {
+            System.out.println(GOODBYE);
+            return false;
+        });
 
-        int selection = menuInput.nextInt();
+        while (true) {
+            System.out.println(account.getName() + " Account");
+            System.out.println("Type 1 - View Balance");
+            System.out.println("Type 2 - Withdraw Money");
+            System.out.println("Type 3 - Deposit Funds");
+            System.out.println("Type 4 - Exit");
 
-        // Handles user selection
-        switch (selection) {
-            case 1:
-                // Display balance
-                System.out.println("Checking Account Balance: " + moneyFormat.format(checking.getBalance()));
-                getAccountType(); // Return to main menu
-                break;
-            case 2:
-                getWithdrawInput(checking); // Perform withdrawal
-                getAccountType();
-                break;
-            case 3:
-                getDepositInput(checking); // Perform deposit
-                getAccountType();
-                break;
-            case 4:
-                System.out.println("Thank you for using ATM, Bye"); // Exit message
-                break;
-            default:
-                System.out.println("\nInvalid Choice\n");
-                getChecking(); // Re-prompt on invalid input
-                break;
+            MenuAction action = actions.get(input.nextInt());
+            if (action != null) {
+                return action.run();
+            }
+            System.out.println(INVALID_CHOICE); // Invalid input: show this same menu again
         }
     }
 
-    // Menu for saving account options
-    public void getSaving() {
-        System.out.println("Saving Account");
-        System.out.println("Type 1 - View Balance");
-        System.out.println("Type 2 - Withdraw Money");
-        System.out.println("Type 3 - Deposit Funds");
-        System.out.println("Type 4 - Exit");
-        System.out.print("Choice: ");
-
-        int selection = menuInput.nextInt();
-
-        // Handles user selection
-        switch (selection) {
-            case 1:
-                // Display balance
-                System.out.println("Saving Account Balance: " + moneyFormat.format(saving.getBalance()));
-                getAccountType(); // Return to main menu
-                break;
-            case 2:
-                getWithdrawInput(saving); // Perform withdrawal
-                getAccountType();
-                break;
-            case 3:
-                getDepositInput(saving); // Perform deposit
-                getAccountType();
-                break;
-            case 4:
-                System.out.println("Thank you for using ATM, Bye\n"); // Exit message
-                break;
-            default:
-                System.out.println("\nInvalid Choice\n");
-                getChecking(); // Re-prompt (note: this may be intended to redirect to saving, consider reviewing)
-                break;
-        }
+    // Move Method: one place that prints a balance (was repeated in every menu and prompt)
+    private void showBalance(BankAccount account) {
+        System.out.println(account.getName() + " Account Balance: " + MONEY.format(account.getBalance()));
     }
 
-    // Shared withdraw prompt for any account type
-    public void getWithdrawInput(BankAccount account) {
-        String name = account.getName();
-        System.out.println(name + " Account Balance: " + moneyFormat.format(account.getBalance()));
-        System.out.print("Amount to withdraw from " + name + " Account: ");
-        double amount = menuInput.nextDouble();
+    private void showNewBalance(BankAccount account) {
+        System.out.println("New " + account.getName() + " Account Balance: " + MONEY.format(account.getBalance()));
+    }
+
+    // Withdraw prompt for any account type (was getWithdrawInput)
+    public void promptWithdraw(BankAccount account) {
+        showBalance(account);
+        System.out.print("Amount to withdraw from " + account.getName() + " Account: ");
+        double amount = input.nextDouble();
 
         switch (account.withdraw(amount)) {
             case INVALID_AMOUNT:
@@ -160,22 +143,21 @@ public class OptionMenu extends Account {
                 System.out.println("Not enough funds.");
                 break;
             case OK:
-                System.out.println("New " + name + " Account Balance: " + moneyFormat.format(account.getBalance()));
+                showNewBalance(account);
                 break;
         }
     }
 
-    // Shared deposit prompt for any account type
-    public void getDepositInput(BankAccount account) {
-        String name = account.getName();
-        System.out.println(name + " Account Balance: " + moneyFormat.format(account.getBalance()));
-        System.out.print("Amount to deposit to " + name + " Account: ");
-        double amount = menuInput.nextDouble();
+    // Deposit prompt for any account type (was getDepositInput)
+    public void promptDeposit(BankAccount account) {
+        showBalance(account);
+        System.out.print("Amount to deposit to " + account.getName() + " Account: ");
+        double amount = input.nextDouble();
 
         if (account.deposit(amount) == BankAccount.Result.INVALID_AMOUNT) {
             System.out.println("Invalid amount. Please enter a positive number.");
         } else {
-            System.out.println("New " + name + " Account Balance: " + moneyFormat.format(account.getBalance()));
+            showNewBalance(account);
         }
     }
 }

@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests the BankAccount template methods through both subclasses
- * (CheckingAccount and SavingAccount).
+ * (CheckingAccount and SavingsAccount).
  */
 class BankAccountTest {
 
@@ -21,7 +21,7 @@ class BankAccountTest {
     static Stream<Arguments> accounts() {
         return Stream.of(
                 Arguments.of(new CheckingAccount()),
-                Arguments.of(new SavingAccount()));
+                Arguments.of(new SavingsAccount()));
     }
 
     @ParameterizedTest
@@ -81,7 +81,7 @@ class BankAccountTest {
     @ValueSource(doubles = {0.0, -0.01, -50.0})
     @DisplayName("Zero or negative deposit returns INVALID_AMOUNT (both accounts)")
     void zeroOrNegativeDeposit(double amount) {
-        for (BankAccount account : new BankAccount[] {new CheckingAccount(), new SavingAccount()}) {
+        for (BankAccount account : new BankAccount[] {new CheckingAccount(), new SavingsAccount()}) {
             account.deposit(10);
             assertEquals(BankAccount.Result.INVALID_AMOUNT, account.deposit(amount), account.getName());
             assertEquals(10.0, account.getBalance(), DELTA, account.getName());
@@ -92,7 +92,7 @@ class BankAccountTest {
     @ValueSource(doubles = {0.0, -0.01, -50.0})
     @DisplayName("Zero or negative withdraw returns INVALID_AMOUNT (both accounts)")
     void zeroOrNegativeWithdraw(double amount) {
-        for (BankAccount account : new BankAccount[] {new CheckingAccount(), new SavingAccount()}) {
+        for (BankAccount account : new BankAccount[] {new CheckingAccount(), new SavingsAccount()}) {
             account.deposit(10);
             assertEquals(BankAccount.Result.INVALID_AMOUNT, account.withdraw(amount), account.getName());
             assertEquals(10.0, account.getBalance(), DELTA, account.getName());
@@ -111,6 +111,6 @@ class BankAccountTest {
     @DisplayName("Subclasses report the names used in console prompts")
     void accountNames() {
         assertEquals("Checking", new CheckingAccount().getName());
-        assertEquals("Saving", new SavingAccount().getName());
+        assertEquals("Savings", new SavingsAccount().getName());
     }
 }
