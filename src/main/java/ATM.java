@@ -1,10 +1,10 @@
 /**
- * Declares ATM class that inherits from OptionMenu
+ * Entry point of the ATM program.
+ * Creates the Bank (facade) and gives it to the menu (composition).
  */
-public class ATM extends OptionMenu {
-    // Main method: entry point of the program
+public class ATM {
     public static void main(String[] args) {
-        OptionMenu options = new OptionMenu(); // Creates an object of OptionMenu class
-        options.getLogin(); // Calls the getLogin method to prompt user login
+        OptionMenu options = new OptionMenu(new Bank());
+        options.getLogin();
     }
 }

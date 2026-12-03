@@ -1,6 +1,4 @@
 import java.text.DecimalFormat; // Import for formatting balance outputs as currency
-import java.util.HashMap; // Import for storing customers by customer number
-import java.util.Map;
 import java.util.Scanner; // Import for capturing user input from the console
 
 public class OptionMenu {
@@ -8,14 +6,12 @@ public class OptionMenu {
     Scanner menuInput = new Scanner(System.in); // Scanner object for reading user input
     DecimalFormat moneyFormat = new DecimalFormat("'$'###,##0.00"); // Currency formatter
 
-    // Extract Class: customer identity and accounts now live in Customer
-    private final Map<Integer, Customer> customers = new HashMap<>();
+    // Facade: the menu has a Bank instead of being an Account (composition)
+    private final Bank bank;
     private Customer currentCustomer; // the customer who is logged in
 
-    public OptionMenu() {
-        // Predefined dummy customers, each with their own accounts
-        customers.put(952141, new Customer("John Smith", 952141, 191904));
-        customers.put(989947, new Customer("Maria Lopez", 989947, 717976));
+    public OptionMenu(Bank bank) {
+        this.bank = bank;
     }
 
     // Handles login process
@@ -38,10 +34,9 @@ public class OptionMenu {
                 x = 2; // Prevents loop continuation on error
             }
 
-            // Validates login credentials against that customer's own PIN
-            Customer customer = customers.get(cn);
-            if (customer != null && customer.checkPin(pn)) {
-                currentCustomer = customer;
+            // Move Method: the Bank facade checks the login and returns that customer
+            currentCustomer = bank.login(cn, pn);
+            if (currentCustomer != null) {
                 System.out.println("Hello, " + currentCustomer.getName() + "!");
                 getAccountType(); // Proceed to account menu
             }
