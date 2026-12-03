@@ -126,7 +126,7 @@ class BankAccountTest {
     @Test
     void checkingAndSavingBalancesAreIndependent() {
         BankAccount checking = new CheckingAccount();
-        BankAccount saving = new SavingAccount();
+        BankAccount saving = new SavingsAccount();
         checking.deposit(90);
         saving.deposit(40);
         checking.withdraw(20);
@@ -134,7 +134,7 @@ class BankAccountTest {
         assertEquals(70.0, checking.getBalance(), DELTA);
         assertEquals(55.0, saving.getBalance(), DELTA);
         assertEquals(0.0, new CheckingAccount().getBalance(), DELTA);
-        assertEquals(0.0, new SavingAccount().getBalance(), DELTA);
+        assertEquals(0.0, new SavingsAccount().getBalance(), DELTA);
     }
 
     @Test
