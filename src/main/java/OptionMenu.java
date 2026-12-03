@@ -1,4 +1,6 @@
 import java.text.DecimalFormat; // Import for formatting balance outputs as currency
+import java.util.HashMap; // Import for the option-number -> MenuAction lookup
+import java.util.Map;
 import java.util.Scanner; // Import for capturing user input from the console
 
 public class OptionMenu {
@@ -46,100 +48,71 @@ public class OptionMenu {
         } while (x == 1); // Loop continues until valid login or exception
     }
 
-    // Displays account type options
+    // Displays account type options (Strategy: each option is a MenuAction)
     public void getAccountType() {
-        System.out.println("Select Account Type you want to Access");
-        System.out.println("Type 1 - Checking Account");
-        System.out.println("Type 2 - Savings Account");
-        System.out.println("Type 3 - Exit");
+        Map<Integer, MenuAction> actions = new HashMap<>();
+        actions.put(1, () -> accountMenu(currentCustomer.getChecking()));
+        actions.put(2, () -> accountMenu(currentCustomer.getSaving()));
+        actions.put(3, () -> {
+            System.out.println("Thank you for using ATM, BYE\n"); // Exit message
+            return false;
+        });
 
-        int selection = menuInput.nextInt();
+        boolean showAgain = true;
+        while (showAgain) {
+            System.out.println("Select Account Type you want to Access");
+            System.out.println("Type 1 - Checking Account");
+            System.out.println("Type 2 - Savings Account");
+            System.out.println("Type 3 - Exit");
 
-        // Handles user selection
-        switch (selection) {
-            case 1:
-                getChecking(); // Redirects to checking account menu
-                break;
-            case 2:
-                getSaving();   // Redirects to saving account menu
-                break;
-            case 3:
-                System.out.println("Thank you for using ATM, BYE\n"); // Exit message
-                break;
-            default:
-                System.out.println("\n Invalid Choice \n"); // Handles invalid input
-                break;
+            MenuAction action = actions.get(menuInput.nextInt());
+            if (action == null) {
+                System.out.println("\n Invalid Choice \n"); // Invalid input: show this menu again
+            } else {
+                showAgain = action.run();
+            }
         }
     }
 
-    // Menu for checking account options
-    public void getChecking() {
-        System.out.println("Checking Account");
-        System.out.println("Type 1 - View Balance");
-        System.out.println("Type 2 - Withdraw Money");
-        System.out.println("Type 3 - Deposit Funds");
-        System.out.println("Type 4 - Exit");
+    /**
+     * One menu for any account type. Replaces the duplicated getChecking()
+     * and getSaving() methods (Extract Method + Strategy).
+     *
+     * @return true to go back to the account type menu, false on Exit
+     */
+    public boolean accountMenu(BankAccount account) {
+        String name = account.getName();
 
-        int selection = menuInput.nextInt();
+        Map<Integer, MenuAction> actions = new HashMap<>();
+        actions.put(1, () -> {
+            System.out.println(name + " Account Balance: " + moneyFormat.format(account.getBalance()));
+            return true;
+        });
+        actions.put(2, () -> {
+            getWithdrawInput(account);
+            return true;
+        });
+        actions.put(3, () -> {
+            getDepositInput(account);
+            return true;
+        });
+        actions.put(4, () -> {
+            System.out.println("Thank you for using ATM, Bye"); // Exit message
+            return false;
+        });
 
-        // Handles user selection
-        switch (selection) {
-            case 1:
-                // Display balance
-                System.out.println("Checking Account Balance: " + moneyFormat.format(currentCustomer.getChecking().getBalance()));
-                getAccountType(); // Return to main menu
-                break;
-            case 2:
-                getWithdrawInput(currentCustomer.getChecking()); // Perform withdrawal
-                getAccountType();
-                break;
-            case 3:
-                getDepositInput(currentCustomer.getChecking()); // Perform deposit
-                getAccountType();
-                break;
-            case 4:
-                System.out.println("Thank you for using ATM, Bye"); // Exit message
-                break;
-            default:
-                System.out.println("\nInvalid Choice\n");
-                getChecking(); // Re-prompt on invalid input
-                break;
-        }
-    }
+        while (true) {
+            System.out.println(name + " Account");
+            System.out.println("Type 1 - View Balance");
+            System.out.println("Type 2 - Withdraw Money");
+            System.out.println("Type 3 - Deposit Funds");
+            System.out.println("Type 4 - Exit");
 
-    // Menu for saving account options
-    public void getSaving() {
-        System.out.println("Saving Account");
-        System.out.println("Type 1 - View Balance");
-        System.out.println("Type 2 - Withdraw Money");
-        System.out.println("Type 3 - Deposit Funds");
-        System.out.println("Type 4 - Exit");
-        System.out.print("Choice: ");
-
-        int selection = menuInput.nextInt();
-
-        // Handles user selection
-        switch (selection) {
-            case 1:
-                // Display balance
-                System.out.println("Saving Account Balance: " + moneyFormat.format(currentCustomer.getSaving().getBalance()));
-                getAccountType(); // Return to main menu
-                break;
-            case 2:
-                getWithdrawInput(currentCustomer.getSaving()); // Perform withdrawal
-                getAccountType();
-                break;
-            case 3:
-                getDepositInput(currentCustomer.getSaving()); // Perform deposit
-                getAccountType();
-                break;
-            case 4:
-                System.out.println("Thank you for using ATM, Bye\n"); // Exit message
-                break;
-            default:
-                System.out.println("\nInvalid Choice\n");
-                getChecking(); // Re-prompt (note: this may be intended to redirect to saving, consider reviewing)
-                break;
+            MenuAction action = actions.get(menuInput.nextInt());
+            if (action != null) {
+                return action.run();
+            }
+            System.out.println("\nInvalid Choice\n"); // Invalid input: show this same menu again
         }
     }
 
