@@ -12,7 +12,7 @@ Use JDK 21 and the checked-in Gradle 9.1.0 wrapper:
 ./gradlew --no-daemon --console=plain clean build
 ```
 
-`./gradlew test` also generates coverage; `./gradlew jacocoTestReport` runs tests first. The test finalizer generates coverage even after test failures when execution data is available.
+`./gradlew test` also generates coverage; `./gradlew jacocoTestReport` can regenerate reports from existing execution data. The test finalizer generates coverage even after test failures when execution data is available.
 
 - JUnit HTML: `build/reports/tests/test/index.html`
 - JUnit XML: `build/test-results/test/TEST-*.xml`
@@ -32,7 +32,7 @@ Clean build verified on Temurin 21.0.13: **43 tests, zero failures/errors/skips*
 | ATM | 0/10 | 0% | 0/0 | N/A |
 | **Total** | **428/452** | **94.69%** | **30/34** | **88.24%** |
 
-JaCoCo 0.8.13 is the version shown in the [Gradle 9.1 JaCoCo documentation](https://docs.gradle.org/9.1.0/userguide/jacoco_plugin.html), which also documents the test/report dependency and finalizer configuration. [Gradle compatibility](https://docs.gradle.org/9.1.0/userguide/compatibility.html) supports running on Java 21 (since Gradle 8.5). [JaCoCo release history](https://www.jacoco.org/jacoco/trunk/doc/changes.html) records official Java 21 support since 0.8.11; 0.8.13 supports it as well. Java compilation retains the existing release 17 target.
+JaCoCo 0.8.13 is the version shown in the [Gradle 9.1 JaCoCo documentation](https://docs.gradle.org/9.1.0/userguide/jacoco_plugin.html), which documents reporting and test finalizers. The report uses ordering rather than a dependency on the test task so a failing test cannot block report generation. [Gradle compatibility](https://docs.gradle.org/9.1.0/userguide/compatibility.html) supports running on Java 21 (since Gradle 8.5). [JaCoCo release history](https://www.jacoco.org/jacoco/trunk/doc/changes.html) records official Java 21 support since 0.8.11; 0.8.13 supports it as well. Java compilation retains the existing release 17 target.
 
 ## Jenkins
 

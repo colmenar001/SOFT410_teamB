@@ -41,7 +41,8 @@ jacoco {
 }
 
 tasks.named('jacocoTestReport') {
-    dependsOn tasks.named('test')
+    // Ordering only: a dependency on a failed test would block its finalizer.
+    mustRunAfter tasks.named('test')
     reports {
         html.required = true
         xml.required = true
