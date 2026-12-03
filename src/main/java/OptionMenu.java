@@ -1,33 +1,36 @@
 import java.text.DecimalFormat; // Import for formatting balance outputs as currency
-import java.util.HashMap; // Import for storing customer number and PIN pairs
+import java.util.HashMap; // Import for storing customers by customer number
+import java.util.Map;
 import java.util.Scanner; // Import for capturing user input from the console
 
-public class OptionMenu extends Account {
+public class OptionMenu {
 
     Scanner menuInput = new Scanner(System.in); // Scanner object for reading user input
     DecimalFormat moneyFormat = new DecimalFormat("'$'###,##0.00"); // Currency formatter
 
-    HashMap<Integer, Integer> data = new HashMap<>(); // Stores customer number as key, PIN as value
+    // Extract Class: customer identity and accounts now live in Customer
+    private final Map<Integer, Customer> customers = new HashMap<>();
+    private Customer currentCustomer; // the customer who is logged in
 
-    // Composition: the menu holds one account object of each type
-    private final BankAccount checking = new CheckingAccount();
-    private final BankAccount saving = new SavingAccount();
+    public OptionMenu() {
+        // Predefined dummy customers, each with their own accounts
+        customers.put(952141, new Customer("John Smith", 952141, 191904));
+        customers.put(989947, new Customer("Maria Lopez", 989947, 717976));
+    }
 
     // Handles login process
     public void getLogin() {
         int x = 1;
         do {
+            int cn = 0;
+            int pn = 0;
             try {
-                // Predefined dummy accounts
-                data.put(952141, 191904);
-                data.put(989947, 717976);
-
                 System.out.println("Welcome to ATM");
                 System.out.println("Enter your Customer Number");
-                setCustomerNumber(menuInput.nextInt()); // Reads and sets customer number
+                cn = menuInput.nextInt(); // Reads customer number
 
                 System.out.println("Enter your PIN Number");
-                setPinNumber(menuInput.nextInt()); // Reads and sets PIN
+                pn = menuInput.nextInt(); // Reads PIN
             }
             catch(Exception e) {
                 // Handles non-numeric input
@@ -35,11 +38,11 @@ public class OptionMenu extends Account {
                 x = 2; // Prevents loop continuation on error
             }
 
-            int cn = getCustomerNumber();
-            int pn = getPinNumber();
-
-            // Validates login credentials
-            if (data.containsKey(cn) && data.get(cn) == pn) {
+            // Validates login credentials against that customer's own PIN
+            Customer customer = customers.get(cn);
+            if (customer != null && customer.checkPin(pn)) {
+                currentCustomer = customer;
+                System.out.println("Hello, " + currentCustomer.getName() + "!");
                 getAccountType(); // Proceed to account menu
             }
             else {
@@ -88,15 +91,15 @@ public class OptionMenu extends Account {
         switch (selection) {
             case 1:
                 // Display balance
-                System.out.println("Checking Account Balance: " + moneyFormat.format(checking.getBalance()));
+                System.out.println("Checking Account Balance: " + moneyFormat.format(currentCustomer.getChecking().getBalance()));
                 getAccountType(); // Return to main menu
                 break;
             case 2:
-                getWithdrawInput(checking); // Perform withdrawal
+                getWithdrawInput(currentCustomer.getChecking()); // Perform withdrawal
                 getAccountType();
                 break;
             case 3:
-                getDepositInput(checking); // Perform deposit
+                getDepositInput(currentCustomer.getChecking()); // Perform deposit
                 getAccountType();
                 break;
             case 4:
@@ -124,15 +127,15 @@ public class OptionMenu extends Account {
         switch (selection) {
             case 1:
                 // Display balance
-                System.out.println("Saving Account Balance: " + moneyFormat.format(saving.getBalance()));
+                System.out.println("Saving Account Balance: " + moneyFormat.format(currentCustomer.getSaving().getBalance()));
                 getAccountType(); // Return to main menu
                 break;
             case 2:
-                getWithdrawInput(saving); // Perform withdrawal
+                getWithdrawInput(currentCustomer.getSaving()); // Perform withdrawal
                 getAccountType();
                 break;
             case 3:
-                getDepositInput(saving); // Perform deposit
+                getDepositInput(currentCustomer.getSaving()); // Perform deposit
                 getAccountType();
                 break;
             case 4:
