@@ -50,6 +50,6 @@ public abstract class BankAccount {
         return balance;
     }
 
-    /** Name used in console prompts, e.g. "Checking" or "Saving". */
+    /** Name used in console prompts, e.g. "Checking" or "Savings". */
     public abstract String getName();
 }

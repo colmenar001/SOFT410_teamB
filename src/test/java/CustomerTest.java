@@ -25,11 +25,11 @@ class CustomerTest {
     }
 
     @Test
-    void hasOwnCheckingAndSavingAccounts() {
+    void hasOwnCheckingAndSavingsAccounts() {
         Customer c = new Customer("John Smith", 952141, 191904);
         assertEquals("Checking", c.getChecking().getName());
-        assertEquals("Saving", c.getSaving().getName());
+        assertEquals("Savings", c.getSavings().getName());
         assertEquals(0.0, c.getChecking().getBalance());
-        assertEquals(0.0, c.getSaving().getBalance());
+        assertEquals(0.0, c.getSavings().getBalance());
     }
 }
