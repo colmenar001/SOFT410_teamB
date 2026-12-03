@@ -17,6 +17,7 @@ public class OptionMenu {
     private final Bank bank;      // Facade: the menu has a Bank instead of being an Account
     private final Scanner input;  // One injected Scanner, so tests can script the input
     private Customer currentCustomer; // the customer who is logged in
+    private boolean exitRequested = false; // set when the user chooses Exit
 
     public OptionMenu(Bank bank, Scanner input) {
         this.bank = bank;
@@ -26,6 +27,7 @@ public class OptionMenu {
     // Handles the login process (was getLogin)
     public void start() {
         boolean keepRunning = true; // was the hidden flag x = 1 / x = 2
+        exitRequested = false;
         do {
             int customerNumber = 0; // was cn
             int pin = 0;            // was pn
@@ -52,7 +54,7 @@ public class OptionMenu {
             else {
                 System.out.println("\nWrong Customer Number or Wrong PIN Number\n\n");
             }
-        } while (keepRunning); // Loop continues until an input error
+        } while (keepRunning && !exitRequested); // Bug 3 fix: Exit now ends the program
     }
 
     // Account type menu (was getAccountType). Strategy: each option is a MenuAction
@@ -62,6 +64,7 @@ public class OptionMenu {
         actions.put(2, () -> showAccountMenu(currentCustomer.getSavings()));
         actions.put(3, () -> {
             System.out.println(GOODBYE);
+            exitRequested = true; // Bug 3 fix: remember that the user chose Exit
             return false;
         });
 
@@ -102,6 +105,7 @@ public class OptionMenu {
         });
         actions.put(4, () -> {
             System.out.println(GOODBYE);
+            exitRequested = true; // Bug 3 fix: remember that the user chose Exit
             return false;
         });
 
