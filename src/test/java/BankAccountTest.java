@@ -107,6 +107,36 @@ class BankAccountTest {
         assertEquals(BankAccount.Result.INVALID_AMOUNT, account.withdraw(-1));
     }
 
+    @ParameterizedTest
+    @MethodSource("accounts")
+    void transactionSequencePreservesAcceptedBalance(BankAccount account) {
+        assertEquals(BankAccount.Result.OK, account.deposit(120.50));
+        assertEquals(BankAccount.Result.OK, account.deposit(30.25));
+        assertEquals(BankAccount.Result.OK, account.withdraw(50.75));
+        assertEquals(100.0, account.getBalance(), DELTA);
+        assertEquals(BankAccount.Result.INSUFFICIENT_FUNDS, account.withdraw(100.01));
+        assertEquals(100.0, account.getBalance(), DELTA);
+        assertEquals(BankAccount.Result.OK, account.withdraw(100));
+        assertEquals(BankAccount.Result.INSUFFICIENT_FUNDS, account.withdraw(0.01));
+        assertEquals(0.0, account.getBalance(), DELTA);
+        assertEquals(BankAccount.Result.OK, account.deposit(5.25));
+        assertEquals(5.25, account.getBalance(), DELTA);
+    }
+
+    @Test
+    void checkingAndSavingBalancesAreIndependent() {
+        BankAccount checking = new CheckingAccount();
+        BankAccount saving = new SavingAccount();
+        checking.deposit(90);
+        saving.deposit(40);
+        checking.withdraw(20);
+        saving.deposit(15);
+        assertEquals(70.0, checking.getBalance(), DELTA);
+        assertEquals(55.0, saving.getBalance(), DELTA);
+        assertEquals(0.0, new CheckingAccount().getBalance(), DELTA);
+        assertEquals(0.0, new SavingAccount().getBalance(), DELTA);
+    }
+
     @Test
     @DisplayName("Subclasses report the names used in console prompts")
     void accountNames() {
