@@ -1,4 +1,5 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -86,7 +87,7 @@ class OptionMenuTest {
     void menusRouteTransactionsToIndependentAccounts() {
         // Deposit checking 80, saving 30; withdraw checking 20, saving 5;
         // view each balance and finish through the account-type exit.
-        input("952141 191904 1 3 80 2 3 30 1 2 20 2 2 5 1 1 2 1 3 stop");
+        input("952141 191904 1 3 80 2 3 30 1 2 20 2 2 5 1 1 2 1 3");
         menu.start();
         assertTrue(outputText().contains("Checking Account Balance: $60.00"));
         assertTrue(outputText().contains("Savings Account Balance: $25.00"));
@@ -95,11 +96,15 @@ class OptionMenuTest {
 
     @ParameterizedTest
     @CsvSource({"1 4", "2 4", "3"})
-    void menuExitPrintsGoodbye(String script) {
-        // A malformed sentinel bounds start() despite its existing login loop.
-        input("952141 191904 " + script + " stop");
+    void menuExitReturnsWithoutReadingAnotherLogin(String script) {
+        // Leave another valid login unread; Exit must not start a second session.
+        input("952141 191904 " + script + " 989947 717976");
         menu.start();
         assertTrue(outputText().contains("Thank you for using ATM"));
+        assertEquals(989947, input.nextInt());
+        assertEquals(1, outputText().split("Welcome to ATM", -1).length - 1);
+        assertFalse(outputText().contains("Invalid Characters"));
+        assertFalse(outputText().contains("Hello, Maria Lopez!"));
     }
 
     @ParameterizedTest
@@ -113,7 +118,7 @@ class OptionMenuTest {
 
     @Test
     void invalidAccountTypeCanBeRetriedThenExited() {
-        input("952141 191904 9 3 stop");
+        input("952141 191904 9 3");
         menu.start();
         assertTrue(outputText().contains("Invalid Choice"));
     }

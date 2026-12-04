@@ -1,51 +1,59 @@
-# Preventive maintenance
+# Preventive maintenance: final ATM verification
 
-This contribution extends the existing JUnit Jupiter 5.13.4 tests without changing production code. Tests protect checking/savings deposits and withdrawals, zero/negative amounts, exact-balance withdrawals, insufficient funds and unchanged rejected balances. Added tests cover transaction sequences and account independence, Account credential getters/setters, shared transaction prompts, menu routing and exits, retrying an invalid checking choice, and malformed login input.
+## Starting point and credit
 
-Console tests use finite in-memory Scanners, US number formatting, and five-second JUnit timeouts. They restore System.out after each test and never replace or close System.in. Successful login and ATM.main are not exercised because the current login loop does not terminate after selecting Exit; no test asserts that bug as intended behavior.
+Branch `final-tests-jenkins` starts at main **348e89a64232463e5327576dbdc1c57b227a1b95**, including merged adaptive PR #5 and corrective PR #6. The checkout was clean, there were no open PRs, and all adaptive fixes were already in main; the adaptive branch and its work were preserved without cherry-picking or resetting it.
+
+**mvcolmenaress** contributed the original Gradle/JUnit setup, BankAccount hierarchy, Customer/Bank facade and menu strategy refactors, scripted behavior tests, and the Exit correction (`328fc35`, PR #6). **Fatkhaziz Mukhamedov** contributed the existing Jenkins integration, preventive PR #4, adaptive test/API repairs and Java 21 toolchain in PR #5, and this final verification work. The old 43/57-test results are historical; current results below are newly measured.
+
+## What this branch changes
+
+- Update console regressions for the corrected Exit behavior: no malformed sentinel is needed, no second login is consumed, and no input error is printed after Exit from checking, savings, or the account-type menu.
+- Strengthen wrong-PIN retry and unknown-customer retry tests, both customer account balances and login persistence, and the actual `ATM.main` login/exit path. Preserve existing amount boundaries, transaction sequences, facade, identity, and invalid-navigation tests.
+- Bound console tests with finite scanners and five-second JUnit timeouts; use explicit UTF-8/US formatting, close test resources, and restore System.out and System.in when changed. Console tests share JUnit resource locks.
+- Record the checked-out SHA in `tested-commit.txt`, print Gradle/JDK versions, check required report files exist, and archive JUnit XML alongside test HTML and coverage HTML/XML. Keep fresh-workspace checkout, failure reporting, test finalizer, ten-minute pipeline timeout, and post-failure report collection.
+
+### Separate functional fix
+
+Focused regressions on the unmodified BankAccount exposed 10 failures out of 14 non-finite/overflow cases: deposits could set balances to NaN/infinity, overflowing deposits returned OK, and invalid non-finite withdrawals could be misclassified. A small validation change rejects non-finite amounts and deposits that would overflow with `INVALID_AMOUNT`, leaving the previous balance unchanged. Valid finite transactions and public APIs are preserved. The failing reproduction log is retained separately from the final passing results; these bug fixes are distinct from preventive test/configuration work.
 
 ## Run and reports
 
-Use JDK 21 and the checked-in Gradle 9.1.0 wrapper:
+Use JDK 21 and the checked-in Gradle **9.1.0** wrapper:
 
 ```sh
 ./gradlew --no-daemon --console=plain clean build
 ```
 
-`./gradlew test` also generates coverage; `./gradlew jacocoTestReport` can regenerate reports from existing execution data. The test finalizer generates coverage even after test failures when execution data is available.
+The existing Java **17** compilation target, JUnit Jupiter **5.13.4**, JaCoCo **0.8.13**, ATM main-class setting, stdin support, and ignore rules are preserved. `test` finalizes with `jacocoTestReport`, including after assertion failures when execution data is available. No classes are excluded and there is no coverage percentage gate.
 
 - JUnit HTML: `build/reports/tests/test/index.html`
 - JUnit XML: `build/test-results/test/TEST-*.xml`
 - JaCoCo HTML: `build/reports/jacoco/test/html/index.html`
 - JaCoCo XML: `build/reports/jacoco/test/jacocoTestReport.xml`
 
-Clean build verified on Temurin 21.0.13: **43 tests, zero failures/errors/skips** (24 BankAccount, 2 Account, 17 OptionMenu). Original suite: 21 passing tests. Coverage below includes every application class; no exclusions or percentage gate are configured. Counts come directly from the JaCoCo XML, including the Result enum.
+Clean JDK 21 build: **75 tests passed, zero failures/errors/skips** (38 BankAccount, 5 Bank, 4 Customer, 2 CustomerIdentity, 8 MenuBehavior, 17 OptionMenu, 1 ATM). Baseline main passed 59 tests. Actual final instruction coverage is **534/537 = 99.44%**; branch coverage is **37/38 = 97.37%**.
 
-| Class | Instructions covered/total | Instruction coverage | Branches covered/total | Branch coverage |
-| --- | --- | --- | --- | --- |
-| BankAccount | 54/54 | 100% | 8/8 | 100% |
-| BankAccount.Result | 21/21 | 100% | 0/0 | N/A |
-| CheckingAccount | 5/5 | 100% | 0/0 | N/A |
-| SavingAccount | 5/5 | 100% | 0/0 | N/A |
-| Account | 17/17 | 100% | 0/0 | N/A |
-| OptionMenu | 326/340 | 95.88% | 22/26 | 84.62% |
-| ATM | 0/10 | 0% | 0/0 | N/A |
-| **Total** | **428/452** | **94.69%** | **30/34** | **88.24%** |
+| Class | Instructions | Branches |
+| --- | --- | --- |
+| MenuAction | N/A | N/A |
+| SavingsAccount | 5/5 (100.00%) | N/A |
+| Bank | 50/50 (100.00%) | 4/4 (100.00%) |
+| Customer | 42/42 (100.00%) | 2/2 (100.00%) |
+| BankAccount.Result | 21/21 (100.00%) | N/A |
+| OptionMenu | 329/329 (100.00%) | 17/18 (94.44%) |
+| BankAccount | 68/68 (100.00%) | 14/14 (100.00%) |
+| ATM | 14/17 (82.35%) | N/A |
+| CheckingAccount | 5/5 (100.00%) | N/A |
 
-JaCoCo 0.8.13 is the version shown in the [Gradle 9.1 JaCoCo documentation](https://docs.gradle.org/9.1.0/userguide/jacoco_plugin.html), which documents reporting and test finalizers. The report uses ordering rather than a dependency on the test task so a failing test cannot block report generation. [Gradle compatibility](https://docs.gradle.org/9.1.0/userguide/compatibility.html) supports running on Java 21 (since Gradle 8.5). [JaCoCo release history](https://www.jacoco.org/jacoco/trunk/doc/changes.html) records official Java 21 support since 0.8.11; 0.8.13 supports it as well. Java compilation retains the existing release 17 target.
+The remaining three missed instructions belong to ATM's unused default constructor. The remaining OptionMenu branch is the compiler's implicit default in the Result enum switch at `promptWithdraw`; every declared Result outcome is tested. MenuAction is an interface with no executable instructions, so its coverage is N/A. No artificial tests or exclusions were added to hide these gaps.
 
-## Jenkins
+## Jenkins and evidence
 
-The root Jenkinsfile checks out the SCM-configured branch into a clean workspace, assembles the application, then runs `build` for tests and coverage. Pipeline-level post actions publish JUnit results and archive available test HTML plus coverage HTML/XML, including after failures. Missing reports after an earlier build failure are tolerated while the original failing stage stays failed. A clean workspace prevents old reports from being attributed to a new build. Concurrency is disabled and the pipeline has a ten-minute timeout. Generated reports remain ignored by Git.
+Use the separate SCM job [SOFT410-ATM-Final-Verification](http://localhost:8080/job/SOFT410-ATM-Final-Verification/) on branch `*/final-tests-jenkins`, root `Jenkinsfile`. Existing main/preventive jobs remain available. After pushing, verify the actual archived `tested-commit.txt` equals the branch SHA; the PR and evidence summary record the successful build number and exact tested commit. Jenkins URLs are local to this Mac.
 
-The separate local job `SOFT410-ATM-Preventive` uses Pipeline from SCM, branch `*/preventive-tests-coverage`, script `Jenkinsfile`. The existing main job remains available.
+Evidence destination: `~/Downloads/SOFT410_Final_Testing_Evidence`. Save the clean-build log, successful Jenkins console, JUnit HTML/XML, complete JaCoCo HTML folder/XML, screenshots, and a summary tied to the same successful build. Generated reports stay out of Git. The committed document contains measured local results; the final Jenkins result and exact SHA are recorded in the PR and evidence to avoid changing code after that verification.
 
-## Functional bugs and remaining gaps
+## Remaining limitations
 
-These are existing functional issues for team follow-up, separate from this preventive contribution:
-
-- In `getSaving()`, an invalid selection calls `getChecking()` instead of retrying savings (script `2 9 4` at the account-type menu).
-- `getLogin()` retains `x == 1` after a valid login and menu Exit, so it asks for credentials again instead of ending the session (script `952141 191904 3`). Successful login/session termination needs clarification and a functional fix before a regression test for intended exit behavior.
-- `deposit(Double.NaN)` and `deposit(Double.POSITIVE_INFINITY)` return OK and make balances non-finite; transaction validation should reject non-finite amounts. Very large finite deposits can also overflow. No assertions endorse these behaviors.
-
-Remaining coverage gaps include successful credential validation, the savings invalid-choice path, and ATM.main. Interactive malformed transaction input and deep recursive menu sessions also need future robustness work. Coverage measures execution, not proof of correctness.
+The current teammate code fixes savings retry routing and normal Exit. Malformed numeric transaction/menu input can still throw Scanner exceptions, and double-based money retains floating-point precision limitations; this branch does not redesign input handling or monetary representation. Coverage shows exercised code, not proof of all possible behavior.

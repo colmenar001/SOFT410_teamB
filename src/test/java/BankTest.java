@@ -40,8 +40,17 @@ class BankTest {
         Customer second = bank.login(989947, 717976);
 
         first.getChecking().deposit(100);
+        first.getSavings().deposit(60);
+        second.getChecking().deposit(20);
+        second.getSavings().deposit(15);
+        first.getChecking().withdraw(25);
 
-        assertEquals(100.0, first.getChecking().getBalance());
-        assertEquals(0.0, second.getChecking().getBalance());
+        assertEquals(75.0, first.getChecking().getBalance());
+        assertEquals(60.0, first.getSavings().getBalance());
+        assertEquals(20.0, second.getChecking().getBalance());
+        assertEquals(15.0, second.getSavings().getBalance());
+        assertSame(first, bank.login(952141, 191904));
+        assertEquals(75.0, bank.login(952141, 191904).getChecking().getBalance());
+        assertEquals(60.0, bank.login(952141, 191904).getSavings().getBalance());
     }
 }

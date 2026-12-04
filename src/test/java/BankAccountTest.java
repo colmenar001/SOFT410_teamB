@@ -137,6 +137,37 @@ class BankAccountTest {
         assertEquals(0.0, new SavingsAccount().getBalance(), DELTA);
     }
 
+    static Stream<Arguments> nonFiniteAmounts() {
+        return Stream.of(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
+                .flatMap(amount -> Stream.of(
+                        Arguments.of(new CheckingAccount(), amount),
+                        Arguments.of(new SavingsAccount(), amount)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("nonFiniteAmounts")
+    void nonFiniteDepositIsRejectedWithoutChangingBalance(BankAccount account, double amount) {
+        account.deposit(25);
+        assertEquals(BankAccount.Result.INVALID_AMOUNT, account.deposit(amount));
+        assertEquals(25.0, account.getBalance(), DELTA);
+    }
+
+    @ParameterizedTest
+    @MethodSource("nonFiniteAmounts")
+    void nonFiniteWithdrawalIsRejectedWithoutChangingBalance(BankAccount account, double amount) {
+        account.deposit(25);
+        assertEquals(BankAccount.Result.INVALID_AMOUNT, account.withdraw(amount));
+        assertEquals(25.0, account.getBalance(), DELTA);
+    }
+
+    @ParameterizedTest
+    @MethodSource("accounts")
+    void depositOverflowIsRejectedWithoutChangingBalance(BankAccount account) {
+        assertEquals(BankAccount.Result.OK, account.deposit(Double.MAX_VALUE));
+        assertEquals(BankAccount.Result.INVALID_AMOUNT, account.deposit(Double.MAX_VALUE));
+        assertEquals(Double.MAX_VALUE, account.getBalance());
+    }
+
     @Test
     @DisplayName("Subclasses report the names used in console prompts")
     void accountNames() {
