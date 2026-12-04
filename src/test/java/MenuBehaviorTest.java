@@ -2,15 +2,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Scanner;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 /**
  * Behavior tests (T6 to T9) that drive the whole menu with scripted input.
  * Possible because OptionMenu now receives one injected Scanner.
- * Each script ends at the login prompt; running out of input ends the program.
+ * Valid sessions end with Exit; finite input and a timeout bound every test.
  */
+@Timeout(5)
+@ResourceLock("SYSTEM_OUT")
 class MenuBehaviorTest {
 
     /** Runs the ATM with the given lines typed in and returns everything it printed. */
@@ -23,13 +29,14 @@ class MenuBehaviorTest {
         String script = String.join("\n", lines) + "\n";
         PrintStream originalOut = System.out;
         ByteArrayOutputStream printed = new ByteArrayOutputStream();
-        System.setOut(new PrintStream(printed));
-        try {
-            new OptionMenu(bank, new Scanner(script)).start();
+        try (PrintStream captured = new PrintStream(printed, true, StandardCharsets.UTF_8);
+                Scanner input = new Scanner(script).useLocale(Locale.US)) {
+            System.setOut(captured);
+            new OptionMenu(bank, input).start();
         } finally {
             System.setOut(originalOut);
         }
-        return printed.toString();
+        return printed.toString(StandardCharsets.UTF_8);
     }
 
     /** T6: a valid login opens the account type menu. */
@@ -43,9 +50,20 @@ class MenuBehaviorTest {
     /** T6: a wrong PIN shows an error and asks to log in again. */
     @Test
     void wrongPinShowsErrorAndReprompts() {
-        String out = runWithInput("952141", "1111");
+        String out = runWithInput("952141", "1111", "952141", "191904", "3");
         assertTrue(out.contains("Wrong Customer Number or Wrong PIN Number"));
-        assertFalse(out.contains("Select Account Type"));
+        assertEquals(2, out.split("Welcome to ATM", -1).length - 1);
+        assertTrue(out.contains("Hello, John Smith!"));
+        assertFalse(out.contains("Invalid Characters"));
+    }
+
+    @Test
+    void unknownCustomerCanRetryWithValidCredentials() {
+        String out = runWithInput("123456", "191904", "989947", "717976", "3");
+        assertTrue(out.contains("Wrong Customer Number or Wrong PIN Number"));
+        assertTrue(out.contains("Hello, Maria Lopez!"));
+        assertEquals(2, out.split("Welcome to ATM", -1).length - 1);
+        assertFalse(out.contains("Invalid Characters"));
     }
 
     /** T7 (bug 1): customer B does not see customer A's deposit (same Bank, two sessions). */

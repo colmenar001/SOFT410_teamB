@@ -19,7 +19,7 @@ public abstract class BankAccount {
 
     /** Template method: withdraws amount if it is valid and allowed. */
     public final Result withdraw(double amount) {
-        if (amount <= 0) {
+        if (!Double.isFinite(amount) || amount <= 0) {
             return Result.INVALID_AMOUNT;
         }
         if (!canWithdraw(amount)) {
@@ -31,7 +31,11 @@ public abstract class BankAccount {
 
     /** Template method: deposits amount if it is valid. */
     public final Result deposit(double amount) {
-        if (amount <= 0) {
+        if (!Double.isFinite(amount) || amount <= 0) {
+            return Result.INVALID_AMOUNT;
+        }
+        // A valid money transaction must leave a finite balance.
+        if (!Double.isFinite(balance + amount)) {
             return Result.INVALID_AMOUNT;
         }
         balance += amount;
